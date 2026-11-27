@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lokasi Akurat Tanpa API Key</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        #map {
+            height: 420px;
+            width: 100%;
+            border-radius: 0.75rem;
+            z-index: 0;
+        }
+
+        @media (min-width: 640px) {
+            #map {
+                height: 500px;
+            }
+        }
+
+        .leaflet-container {
+            font-family: inherit;
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 0.5rem;
+        }
+
+        .leaflet-control-attribution {
+            font-size: 10px !important;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 font-sans text-slate-800 min-h-screen antialiased">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-[1000] shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div
+                        class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-xl flex items-center justify-center shadow-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Lokasi Akurat</h1>
+                        <p class="text-xs text-slate-500 hidden sm:block">Tanpa API Key &middot; OpenStreetMap</p>
+                    </div>
+                </div>
+                <span
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    GPS Ready
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main -->
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col sm:flex-row gap-3">
+            <button id="btnDeteksi" onclick="deteksiLokasi()"
+                class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold rounded-xl shadow-sm hover:shadow-md transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span id="btnDeteksiText">Deteksi Lokasi Saya</span>
+            </button>
+
+            <button id="btnGmaps" onclick="bukaGoogleMapsSatelit()" disabled
+                class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold rounded-xl shadow-sm hover:shadow-md transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Buka di Google Maps (Satelit)
+            </button>
+        </div>
+
+        <!-- Status -->
+        <div id="statusBox" class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start gap-3">
+            <div class="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-blue-600" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold text-blue-900">Status</p>
+                <p id="status" class="text-sm text-blue-800 mt-0.5">Klik tombol untuk mengambil lokasi GPS.</p>
+            </div>
+        </div>
+
+        <!-- Coordinate Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Latitude</p>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-1.447-.894L15 9m0 8V9m0 0L9 7" />
+                    </svg>
+                </div>
+                <p id="lat" class="text-xl sm:text-2xl font-bold text-slate-900 font-mono break-all">-</p>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Longitude</p>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-1.447-.894L15 9m0 8V9m0 0L9 7" />
+                    </svg>
+                </div>
+                <p id="lng" class="text-xl sm:text-2xl font-bold text-slate-900 font-mono break-all">-</p>
+            </div>
+        </div>
+
+        <!-- Map Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-5 py-3 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M3 4a1 1 0 011-1h16a1 1 0 011 1v16a1 1 0 01-1 1H4a1 1 0 01-1-1V4z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h10M7 16h6" />
+                    </svg>
+                    Peta Interaktif
+                </h3>
+                <span class="text-xs text-slate-500 hidden sm:inline">Geser pin untuk menyesuaikan</span>
+            </div>
+            <div id="map" class="w-full"></div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto py-6 text-center px-4">
+        <p class="text-xs text-slate-400">
+            &copy; <span id="year"></span> Lokasi Akurat &middot; Powered by Leaflet &amp; OpenStreetMap
+        </p>
+    </footer>
+
+    <!-- Leaflet JS -->
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+
+    <script>
+        // Set year
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        // 1. Inisialisasi peta (default Indonesia)
+        const map = L.map('map', { zoomControl: true }).setView([-2.5489, 118.0149], 5);
+
+        // 2. Tile layer OSM
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'
+        }).addTo(map);
+
+        let marker = null;
+        let lingkaranAkurasi = null;
+        let latTerpilih = null;
+        let lngTerpilih = null;
+
+        // Custom pin icon (SVG inline)
+        const pinIcon = L.divIcon({
+            className: '',
+            html: `<div style="position:relative;width:36px;height:44px;">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#4f46e5" style="filter:drop-shadow(0 3px 4px rgba(0,0,0,0.3));">
+                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z"/>
+                </svg>
+            </div>`,
+            iconSize: [36, 44],
+            iconAnchor: [18, 44],
+            popupAnchor: [0, -40]
+        });
+
+        // Update status box styling
+        function setStatus(message, type = 'info') {
+            const statusBox = document.getElementById('statusBox');
+            const statusText = document.getElementById('status');
+            const statusIcon = statusBox.querySelector('div.flex-shrink-0');
+            const statusTitle = statusBox.querySelector('p.text-sm.font-semibold');
+
+            const styles = {
+                info: { box: 'bg-blue-50 border-blue-200', icon: 'bg-blue-100', iconColor: 'text-blue-600', title: 'text-blue-900', text: 'text-blue-800', label: 'Status' },
+                success: { box: 'bg-emerald-50 border-emerald-200', icon: 'bg-emerald-100', iconColor: 'text-emerald-600', title: 'text-emerald-900', text: 'text-emerald-800', label: 'Berhasil' },
+                error: { box: 'bg-red-50 border-red-200', icon: 'bg-red-100', iconColor: 'text-red-600', title: 'text-red-900', text: 'text-red-800', label: 'Gagal' },
+                warning: { box: 'bg-amber-50 border-amber-200', icon: 'bg-amber-100', iconColor: 'text-amber-600', title: 'text-amber-900', text: 'text-amber-800', label: 'Perhatian' },
+            };
+
+            const s = styles[type] || styles.info;
+            statusBox.className = `border rounded-xl p-4 flex items-start gap-3 ${s.box}`;
+            statusIcon.className = `flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${s.icon} ${s.iconColor}`;
+            statusTitle.className = `text-sm font-semibold ${s.title}`;
+            statusTitle.textContent = s.label;
+            statusText.className = `text-sm mt-0.5 ${s.text}`;
+            statusText.textContent = message;
+        }
+
+        function setLoading(isLoading) {
+            const btn = document.getElementById('btnDeteksi');
+            const btnText = document.getElementById('btnDeteksiText');
+            btn.disabled = isLoading;
+            btnText.textContent = isLoading ? 'Mencari lokasi...' : 'Deteksi Lokasi Saya';
+        }
+
+        function deteksiLokasi() {
+            if (!("geolocation" in navigator)) {
+                setStatus("Browser tidak mendukung Geolocation API.", "error");
+                return;
+            }
+
+            if (!window.isSecureContext) {
+                setStatus("Geolocation memerlukan HTTPS atau localhost.", "warning");
+                return;
+            }
+
+            setLoading(true);
+            setStatus("Mencari titik GPS akurat...", "info");
+
+            navigator.geolocation.getCurrentPosition(
+                (posisi) => {
+                    const lat = posisi.coords.latitude;
+                    const lng = posisi.coords.longitude;
+                    const akurasi = posisi.coords.accuracy;
+
+                    updateTampilanKoordinat(lat, lng);
+                    setStatus(`Lokasi ditemukan! Akurasi GPS: ±${Math.round(akurasi)} meter.`, "success");
+
+                    // Arahkan peta
+                    map.setView([lat, lng], 17);
+
+                    // Hapus layer lama
+                    if (marker) map.removeLayer(marker);
+                    if (lingkaranAkurasi) map.removeLayer(lingkaranAkurasi);
+
+                    // Pin baru
+                    marker = L.marker([lat, lng], { draggable: true, icon: pinIcon }).addTo(map)
+                        .bindPopup("<b>Lokasi Anda</b><br><small>Geser pin jika kurang pas</small>")
+                        .openPopup();
+
+                    // Lingkaran akurasi
+                    lingkaranAkurasi = L.circle([lat, lng], {
+                        radius: akurasi,
+                        color: '#4f46e5',
+                        fillColor: '#6366f1',
+                        fillOpacity: 0.15,
+                        weight: 2
+                    }).addTo(map);
+
+                    // Update saat pin digeser
+                    marker.on('dragend', function (e) {
+                        const posisiBaru = e.target.getLatLng();
+                        updateTampilanKoordinat(posisiBaru.lat, posisiBaru.lng);
+
+                        // Update lingkaran juga
+                        if (lingkaranAkurasi) {
+                            lingkaranAkurasi.setLatLng([posisiBaru.lat, posisiBaru.lng]);
+                        }
+
+                        setStatus("Titik lokasi disesuaikan secara manual.", "warning");
+                    });
+
+                    setLoading(false);
+                },
+                (error) => {
+                    let msg = "Gagal mengambil lokasi: " + error.message;
+                    switch (error.code) {
+                        case error.PERMISSION_DENIED:
+                            msg = "Izin lokasi ditolak. Mohon izinkan akses lokasi di browser.";
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            msg = "Informasi lokasi tidak tersedia. Periksa koneksi GPS/jaringan.";
+                            break;
+                        case error.TIMEOUT:
+                            msg = "Waktu permintaan lokasi habis. Silakan coba lagi.";
+                            break;
+                    }
+                    setStatus(msg, "error");
+                    setLoading(false);
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        function updateTampilanKoordinat(lat, lng) {
+            latTerpilih = lat;
+            lngTerpilih = lng;
+            document.getElementById("lat").textContent = lat.toFixed(6);
+            document.getElementById("lng").textContent = lng.toFixed(6);
+            document.getElementById("btnGmaps").disabled = false;
+        }
+
+        function bukaGoogleMapsSatelit() {
+            if (latTerpilih !== null && lngTerpilih !== null) {
+                const center = encodeURIComponent(`${latTerpilih},${lngTerpilih}`);
+                const url = `https://www.google.com/maps/@?api=1&map_action=map&center=${center}&zoom=17&basemap=satellite`;
+                window.open(url, "_blank");
+            }
+        }
+    </script>
+
+</body>
+
+</html>
